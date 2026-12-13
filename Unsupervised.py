@@ -1,0 +1,194 @@
+import os
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from scipy import ndimage as ndi
+from sklearn.cluster import MiniBatchKMeans
+from sklearn.metrics import silhouette_score
+
+# ------------------------
+# SETTINGS
+# ------------------------
+IMAGE_PATH = "Screenshot 2026-01-02 144748.jpg"
+N_CLUSTERS = 4 
+RANDOM_STATE = 0
+
+SMOOTH_KERNEL = 7            # odd number; 1 disables
+MIN_REGION_SIZE = 150       
+
+
+# ------------------------
+# FEATURE EXTRACTION
+# ------------------------
+def make_features(img_rgb):
+    """
+    Build per-pixel feature vectors.
+    Returns array of shape (H*W, F)
+    """
+    H, W, _ = img_rgb.shape
+    img = img_rgb.astype(np.float32)
+
+    # RGB
+    R, G, B = img[:, :, 0], img[:, :, 1], img[:, :, 2]
+
+    # HSV
+    hsv = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
+    Hh, S, V = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
+
+    # Normalized RGB
+    denom = R + G + B + 1e-6
+    r = R / denom
+    g = G / denom
+    b = B / denom
+
+    # Spatial coordinates (normalized)
+    yy, xx = np.mgrid[0:H, 0:W]
+    xx = xx / W
+    yy = yy / H
+
+    features = np.stack(
+        [R, G, B, Hh, S, V, r, g, b, xx, yy],
+        axis=-1
+    )
+
+    return features.reshape((-1, features.shape[-1]))
+
+
+    kmeans = MiniBatchKMeans(
+        n_clusters=N_CLUSTERS,
+        batch_size=4096,
+        n_init=10,
+        random_state=RANDOM_STATE
+    )
+    labels = kmeans.fit_predict(X_scaled)
+
+# ------------------------
+# SMALL REGION REMOVAL
+# ------------------------
+def remove_small_regions(label_img, min_size):
+    """
+    Remove small connected components by replacing them
+    with the dominant neighboring label.
+    """
+    cleaned = label_img.copy()
+    structure = np.ones((3, 3), dtype=int)
+
+    for lbl in np.unique(label_img):
+        mask = label_img == lbl
+        labeled, ncomp = ndi.label(mask, structure)
+
+        for i in range(1, ncomp + 1):
+            region = labeled == i
+            if np.sum(region) < min_size:
+                # find neighboring labels
+                dilated = ndi.binary_dilation(region)
+                neighbors = label_img[dilated & ~region]
+                if len(neighbors) > 0:
+                    cleaned[region] = np.bincount(neighbors).argmax()
+
+    return cleaned
+
+
+# ------------------------
+# MAIN
+# ------------------------
+
+def choose_best_k(X_scaled, k_list=range(2, 9), sample_size=20000, random_state=0):
+    rng = np.random.default_rng(random_state)
+    n = X_scaled.shape[0]
+    idx = rng.choice(n, size=min(sample_size, n), replace=False)
+    Xs = X_scaled[idx]
+
+    best_k, best_score = None, -1
+    for k in k_list:
+        km = KMeans(n_clusters=k, n_init=10, random_state=random_state)
+        labels = km.fit_predict(Xs)
+        score = silhouette_score(Xs, labels)
+        print(f"K={k} silhouette={score:.4f}")
+        if score > best_score:
+            best_k, best_score = k, score
+    print(f"[BEST] K={best_k} (silhouette={best_score:.4f})")
+    return best_k
+
+def main():
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    img_path = IMAGE_PATH
+    if not os.path.isabs(img_path):
+        img_path = os.path.join(script_dir, img_path)
+
+    if not os.path.exists(img_path):
+        raise FileNotFoundError(f"Image not found: {img_path}")
+
+    # Load image
+    bgr = cv2.imread(img_path)
+    img_rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+    H, W, _ = img_rgb.shape
+
+    # Feature extraction
+    X = make_features(img_rgb)
+
+    # Normalize features (VERY IMPORTANT)
+    scaler = StandardScaler()
+    X_scaled = scaler.fit_transform(X)
+
+    # K-means clustering
+    print(f"[INFO] Running K-means (K={N_CLUSTERS}) on {X_scaled.shape[0]} pixels...")
+    kmeans = KMeans(
+        n_clusters=N_CLUSTERS,
+        n_init=10,
+        random_state=RANDOM_STATE
+    )
+    labels = kmeans.fit_predict(X_scaled)
+
+    label_img = labels.reshape((H, W)).astype(np.uint8)
+
+    # Median filter (noise reduction)
+    if SMOOTH_KERNEL >= 3 and SMOOTH_KERNEL % 2 == 1:
+        label_img = cv2.medianBlur(label_img, SMOOTH_KERNEL)
+
+    # Remove small regions
+    label_img = remove_small_regions(label_img, MIN_REGION_SIZE)
+
+    # Mean-RGB visualization
+    cluster_rgb = np.zeros_like(img_rgb)
+    for k in range(N_CLUSTERS):
+        mask = label_img == k
+        if np.any(mask):
+            cluster_rgb[mask] = img_rgb[mask].mean(axis=0)
+
+    # Display results
+    fig, axes = plt.subplots(1, 3, figsize=(18, 6))
+
+    axes[0].imshow(img_rgb)
+    axes[0].set_title("Input Image")
+    axes[0].axis("off")
+
+    im = axes[1].imshow(label_img, cmap="tab10", vmin=0, vmax=N_CLUSTERS - 1)
+    axes[1].set_title("Cluster Labels")
+    axes[1].axis("off")
+
+    axes[2].imshow(cluster_rgb)
+    axes[2].set_title("Clusters (Mean RGB)")
+    axes[2].axis("off")
+
+    fig.colorbar(im, ax=axes[1], fraction=0.046, pad=0.04)
+    plt.tight_layout()
+    plt.show()
+
+    # Save outputs
+    np.save(os.path.join(script_dir, "unsupervised_labels.npy"), label_img)
+    cv2.imwrite(
+        os.path.join(script_dir, "unsupervised_meanRGB.png"),
+        cv2.cvtColor(cluster_rgb, cv2.COLOR_RGB2BGR)
+    )
+
+    print("[OK] Outputs saved:")
+    print(" - unsupervised_labels.npy")
+    print(" - unsupervised_meanRGB.png")
+
+
+if __name__ == "__main__":
+    main()
