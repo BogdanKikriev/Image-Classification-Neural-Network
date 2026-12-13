@@ -10,21 +10,14 @@ from scipy import ndimage as ndi
 from sklearn.cluster import MiniBatchKMeans
 from sklearn.metrics import silhouette_score
 
-
-# ------------------------
-# SETTINGS
-# ------------------------
 IMAGE_PATH = "Screenshot 2026-12-13 152248.jpg"
 N_CLUSTERS = 4 
 RANDOM_STATE = 0
 
-SMOOTH_KERNEL = 7            # odd number; 1 disables
+SMOOTH_KERNEL = 3            # odd number; 1 disables
 MIN_REGION_SIZE = 150       
 
-
-# ------------------------
 # FEATURE EXTRACTION
-# ------------------------
 def make_features(img_rgb):
     """
     Build per-pixel feature vectors.
@@ -57,9 +50,47 @@ def make_features(img_rgb):
     )
 
     return features.reshape((-1, features.shape[-1]))
-# ------------------------
+
+#Majority Filter
+def majority_filter(label_img, kernel_size):
+
+    if kernel_size < 1 or kernel_size % 2 == 0:
+        raise ValueError("Kernel size must be positive and odd")
+
+    if kernel_size == 1:
+        return label_img.copy()
+
+    classes = np.unique(label_img)
+
+    kernel = np.ones(
+        (kernel_size, kernel_size),
+        dtype=np.int32
+    )
+
+    votes = []
+
+    for cid in classes:
+
+        mask = (label_img == cid).astype(np.int32) ##binary mask fro specific culseter
+
+        count = ndi.convolve(mask, kernel, mode="nearest") ##counts how many pixels belong to the cluster within the neighborhood
+
+        votes.append(count)
+
+    votes = np.stack(votes, axis=-1)
+
+    winner = classes[np.argmax(votes, axis=-1)] ##np.argmax id's the cluster with the highest number of occurances. If cluster X = cluster Y in occurance value, the original pixel is preserved 
+
+    ties = np.sum(
+        votes == votes.max(axis=-1, keepdims=True),
+        axis=-1
+    ) > 1
+
+    winner[ties] = label_img[ties]
+
+    return winner
+
 # SMALL REGION REMOVAL
-# ------------------------
 def remove_small_regions(label_img, min_size):
     """
     Remove small connected components by replacing them
@@ -82,11 +113,6 @@ def remove_small_regions(label_img, min_size):
                     cleaned[region] = np.bincount(neighbors).argmax()
 
     return cleaned
-
-
-# ------------------------
-# MAIN
-# ------------------------
 
 def choose_best_k(X_scaled, k_list=range(2, 9), sample_size=20000, random_state=0):
     rng = np.random.default_rng(random_state)
@@ -144,9 +170,9 @@ def main():
     label_img = labels.reshape((H, W)).astype(np.uint8)
 
     # Median filter (noise reduction)
-    if SMOOTH_KERNEL >= 3 and SMOOTH_KERNEL % 2 == 1:
-        label_img = cv2.medianBlur(label_img, SMOOTH_KERNEL)
-
+    #if SMOOTH_KERNEL >= 3 and SMOOTH_KERNEL % 2 == 1:
+        #label_img = cv2.medianBlur(label_img, SMOOTH_KERNEL)
+    label_img = majority_filter (label_img, SMOOTH_KERNEL) #
     # Remove small regions
     label_img = remove_small_regions(label_img, MIN_REGION_SIZE)
 
@@ -175,8 +201,7 @@ def main():
     fig.colorbar(im, ax=axes[1], fraction=0.046, pad=0.04)
     plt.tight_layout()
     plt.show()
-
-    # Save outputs
+    
     np.save(os.path.join(script_dir, "unsupervised_labels.npy"), label_img)
     cv2.imwrite(
         os.path.join(script_dir, "unsupervised_meanRGB.png"),

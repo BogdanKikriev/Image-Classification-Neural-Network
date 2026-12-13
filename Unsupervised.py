@@ -2,6 +2,7 @@ import os
 import cv2
 import numpy as np
 import matplotlib.pyplot as plt
+import time 
 
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
@@ -9,10 +10,11 @@ from scipy import ndimage as ndi
 from sklearn.cluster import MiniBatchKMeans
 from sklearn.metrics import silhouette_score
 
+
 # ------------------------
 # SETTINGS
 # ------------------------
-IMAGE_PATH = "Screenshot 2026-01-02 144748.jpg"
+IMAGE_PATH = "Screenshot 2026-12-13 152248.jpg"
 N_CLUSTERS = 4 
 RANDOM_STATE = 0
 
@@ -55,16 +57,6 @@ def make_features(img_rgb):
     )
 
     return features.reshape((-1, features.shape[-1]))
-
-
-    kmeans = MiniBatchKMeans(
-        n_clusters=N_CLUSTERS,
-        batch_size=4096,
-        n_init=10,
-        random_state=RANDOM_STATE
-    )
-    labels = kmeans.fit_predict(X_scaled)
-
 # ------------------------
 # SMALL REGION REMOVAL
 # ------------------------
@@ -136,11 +128,35 @@ def main():
 
     # K-means clustering
     print(f"[INFO] Running K-means (K={N_CLUSTERS}) on {X_scaled.shape[0]} pixels...")
-    kmeans = KMeans(
-        n_clusters=N_CLUSTERS,
-        n_init=10,
-        random_state=RANDOM_STATE
+    # Benchmark standard K-Means
+    start = time.perf_counter()
+
+    km = KMeans(
+    n_clusters=N_CLUSTERS,
+    n_init=10,
+    random_state=RANDOM_STATE
     )
+
+    labels_km = km.fit_predict(X_scaled)
+
+    print(f"KMeans time: {time.perf_counter() - start:.4f}s")
+    print(f"KMeans inertia: {km.inertia_:.4f}")
+
+
+# Benchmark MiniBatchKMeans
+    start = time.perf_counter()
+
+    kmeans = MiniBatchKMeans(
+    n_clusters=N_CLUSTERS,
+    batch_size=4096,
+    n_init=10,
+    random_state=RANDOM_STATE
+    )
+
+    labels = kmeans.fit_predict(X_scaled)
+
+    print(f"MiniBatch time: {time.perf_counter() - start:.4f}s")
+    print(f"MiniBatch inertia: {kmeans.inertia_:.4f}")
     labels = kmeans.fit_predict(X_scaled)
 
     label_img = labels.reshape((H, W)).astype(np.uint8)
