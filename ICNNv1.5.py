@@ -16,11 +16,11 @@ from sklearn.metrics import (silhouette_score, davies_bouldin_score, calinski_ha
 
 IMAGE_PATH = "Screenshot 2026-12-13 152248.jpg"
 RANDOM_STATE = 0
-SPATIAL_WEIGHT = 0.25
-SMOOTH_KERNEL = 5           # odd number; 1 disables
-MIN_REGION_SIZE = 150       
+SPATIAL_WEIGHT = 0.0
+SMOOTH_KERNEL = 3           # odd number; 1 disables
+MIN_REGION_SIZE = 0       
 
-AUTO_SELECT_K = True
+AUTO_SELECT_K = False
 N_CLUSTERS = 4
 K_RANGE = range(2,9)
 SILHOUETTE_SAMPLE_SIZE = 5000
@@ -315,7 +315,7 @@ def main():
     
     # Mean-RGB visualization
     cluster_rgb = np.zeros_like(img_rgb)
-    for k in range(N_CLUSTERS):
+    for k in range(n_clusters):
         mask = label_img == k
         if np.any(mask):
             cluster_rgb[mask] = img_rgb[mask].mean(axis=0)
@@ -358,7 +358,7 @@ def main():
     axes[0].set_title("Input Image")
     axes[0].axis("off")
 
-    im = axes[1].imshow(label_img, cmap="tab10", vmin=0, vmax=N_CLUSTERS - 1)
+    im = axes[1].imshow(label_img, cmap="tab10", vmin=0, vmax=n_clusters - 1)
     axes[1].set_title("Cluster Labels")
     axes[1].axis("off")
 
