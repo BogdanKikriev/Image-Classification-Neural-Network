@@ -55,16 +55,17 @@ def make_features(img_rgb):
     b = B / denom
 
     # Spatial coordinates (normalized)
-    yy, xx = np.mgrid[0:H, 0:W]
-    xx = xx / W
-    yy = yy / H
+    xx, yy = np.meshgrid(
+    np.arange(W, dtype=np.float32) / W, #keeps the data type as 32 bit float instead of converting it to 64bit float array after division. 
+    np.arange(H, dtype=np.float32) / H
+)
 
     features = np.stack(
         [R, G, B,H_sin, H_cos, S, V, r, g, b, xx, yy],
         axis=-1
     )
 
-    return features.reshape((-1, features.shape[-1]))
+    return features.reshape((-1, features.shape[-1])).astype(np.float32, copy=False)
 
 #Majority Filter
 def majority_filter(label_img, kernel_size):
@@ -199,6 +200,12 @@ def main():
 
     # Feature extraction
     X = make_features(img_rgb)
+    print(f"Feature shape: {X.shape}")
+    print(f"Data type: {X.dtype}")
+    print(
+        f"Memory usage: "
+        f"{X.nbytes / 1024**2:.2f} MiB"
+    )
     corr = np.corrcoef(X, rowvar=False)
     FEATURE_NAMES = ["R","G","B","H_sin","H_cos","S","V","r","g","b","x","y"]
     plt.figure(figsize=(9, 7))
@@ -218,9 +225,9 @@ def main():
     plt.tight_layout()
     plt.show()
     # Normalize features
-    X_color = X_scaled[:, :-2]
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
+    X_color = X_scaled[:, :-2]
     X_spacial = X_scaled[:, -2:] * SPACIAL_WEIGHT
     pca = None 
     if USE_PCA:
@@ -230,7 +237,7 @@ def main():
 
         print(f"PCA components: " f"{pca.n_components_}")
 
-    X_scaled = np.column_stack(X_color, X_spacial)
+    X_scaled = np.column_stack((X_color, X_spacial))
     start = time.perf_counter()
     if AUTO_SELECT_K:
         n_clusters = choose_best_k(X_scaled)

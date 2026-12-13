@@ -3,8 +3,10 @@ import cv2
 import numpy as np
 import matplotlib.pyplot as plt
 import time 
-from sklearn.decomposition import PCA
+import joblib
+import sklearn
 
+from sklearn.decomposition import PCA
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
 from scipy import ndimage as ndi
@@ -14,7 +16,7 @@ from sklearn.metrics import (silhouette_score, davies_bouldin_score, calinski_ha
 
 IMAGE_PATH = "Screenshot 2026-12-13 152248.jpg"
 RANDOM_STATE = 0
-SPACIAL_WEIGHT = 0.25
+SPATIAL_WEIGHT = 0.25
 SMOOTH_KERNEL = 5           # odd number; 1 disables
 MIN_REGION_SIZE = 150       
 
@@ -226,12 +228,11 @@ def evaluate_clustering(
     )
 
     print("\n--- CLUSTER EVALUATION ---")
-
     print(f"Silhouette: {silhouette:.4f}")
-
     print(f"Davies-Bouldin: {db_score:.4f}")
-
     print(f"Calinski-Harabasz: {ch_score:.4f}")
+
+
 def main():
     script_dir = os.path.dirname(os.path.abspath(__file__))
     img_path = IMAGE_PATH
@@ -276,7 +277,7 @@ def main():
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
     X_color = X_scaled[:, :-2]
-    X_spacial = X_scaled[:, -2:] * SPACIAL_WEIGHT
+    X_spacial = X_scaled[:, -2:] * SPATIAL_WEIGHT
     pca = None 
     if USE_PCA:
         pca = PCA(n_components=PCA_VARIANCE, svd_solver="full")
@@ -319,6 +320,37 @@ def main():
         if np.any(mask):
             cluster_rgb[mask] = img_rgb[mask].mean(axis=0)
 
+    #model export
+    model_data = {
+
+        "kmeans": kmeans,
+
+        "scaler": scaler,
+
+        "pca": pca,
+
+        "use_pca": USE_PCA,
+
+        "n_clusters": n_clusters,
+
+        "spatial_weight": SPATIAL_WEIGHT,
+
+        "feature_names": FEATURE_NAMES,
+
+        "smooth_kernel": SMOOTH_KERNEL,
+
+        "min_region_size": MIN_REGION_SIZE,
+
+        "sklearn_version": sklearn.__version__
+    }
+
+    model_path = os.path.join(
+        script_dir,
+        "unsupervised_model.joblib"
+    )   
+    joblib.dump(model_data, model_path)
+
+    print(f"[OK] Model saved: {model_path}")
     # Display results
     fig, axes = plt.subplots(1, 3, figsize=(18, 6))
 
@@ -347,6 +379,7 @@ def main():
     print("[OK] Outputs saved:")
     print(" - unsupervised_labels.npy")
     print(" - unsupervised_meanRGB.png")
+    
 
 
 if __name__ == "__main__":

@@ -9,7 +9,8 @@ from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
 from scipy import ndimage as ndi
 from sklearn.cluster import MiniBatchKMeans
-from sklearn.metrics import silhouette_score
+from sklearn.metrics import (silhouette_score, davies_bouldin_score, calinski_harabasz_score) 
+
 
 IMAGE_PATH = "Screenshot 2026-12-13 152248.jpg"
 RANDOM_STATE = 0
@@ -185,6 +186,52 @@ def choose_best_k(X_scaled, k_list=K_RANGE, sample_size=SILHOUETTE_SAMPLE_SIZE, 
     print(f"[BEST] K={best_k} (silhouette={best_score:.4f})")
     return best_k
 
+def evaluate_clustering(
+    X,
+    labels,
+    sample_size=5000
+):
+
+    rng = np.random.default_rng(RANDOM_STATE)
+
+    idx = rng.choice(
+        len(X),
+        size=min(sample_size, len(X)),
+        replace=False
+    )
+
+    X_sample = X[idx]
+
+    labels_sample = labels[idx]
+
+    n_labels = len(np.unique(labels_sample))
+
+    if not 2 <= n_labels < len(X_sample):
+        print("Insufficient clusters for evaluation")
+        return
+
+    silhouette = silhouette_score(
+        X_sample,
+        labels_sample
+    )
+
+    db_score = davies_bouldin_score(
+        X_sample,
+        labels_sample
+    )
+
+    ch_score = calinski_harabasz_score(
+        X_sample,
+        labels_sample
+    )
+
+    print("\n--- CLUSTER EVALUATION ---")
+
+    print(f"Silhouette: {silhouette:.4f}")
+
+    print(f"Davies-Bouldin: {db_score:.4f}")
+
+    print(f"Calinski-Harabasz: {ch_score:.4f}")
 def main():
     script_dir = os.path.dirname(os.path.abspath(__file__))
     img_path = IMAGE_PATH
@@ -252,7 +299,8 @@ def main():
     random_state=RANDOM_STATE
     )
     labels = kmeans.fit_predict(X_scaled)
-
+    print("\nRAW CLUSTERING")
+    evaluate_clustering(X_scaled, labels)
     label_img = labels.reshape((H, W)).astype(np.uint8)
 
     # Median filter (noise reduction)
@@ -261,9 +309,9 @@ def main():
     label_img = majority_filter (label_img, SMOOTH_KERNEL) #
     # Remove small regions
     label_img = remove_small_regions(label_img, MIN_REGION_SIZE)
-
-    print (f"Region removal time " f"{time.perf_counter() - start:.4f}s")
-
+    print("\nPOST-PROCESSED CLUSTERING")
+    evaluate_clustering(X_scaled,label_img.ravel())
+    
     # Mean-RGB visualization
     cluster_rgb = np.zeros_like(img_rgb)
     for k in range(N_CLUSTERS):

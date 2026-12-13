@@ -3,6 +3,7 @@ import cv2
 import numpy as np
 import matplotlib.pyplot as plt
 import time 
+from sklearn.decomposition import PCA
 
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
@@ -11,12 +12,19 @@ from sklearn.cluster import MiniBatchKMeans
 from sklearn.metrics import silhouette_score
 
 IMAGE_PATH = "Screenshot 2026-12-13 152248.jpg"
-N_CLUSTERS = 4 
 RANDOM_STATE = 0
 SPACIAL_WEIGHT = 0.25
 SMOOTH_KERNEL = 5           # odd number; 1 disables
 MIN_REGION_SIZE = 150       
 
+AUTO_SELECT_K = True
+N_CLUSTERS = 4
+K_RANGE = range(2,9)
+SILHOUETTE_SAMPLE_SIZE = 5000
+
+
+USE_PCA = False
+PCA_VARIANCE = 0.95
 # FEATURE EXTRACTION
 def make_features(img_rgb):
     """
@@ -158,7 +166,7 @@ def remove_small_regions(label_img, min_size):
                 local_cleaned[region] = replacement
 
     return cleaned
-def choose_best_k(X_scaled, k_list=range(2, 9), sample_size=20000, random_state=0):
+def choose_best_k(X_scaled, k_list=K_RANGE, sample_size=SILHOUETTE_SAMPLE_SIZE, random_state=RANDOM_STATE):
     rng = np.random.default_rng(random_state)
     n = X_scaled.shape[0]
     idx = rng.choice(n, size=min(sample_size, n), replace=False)
@@ -191,15 +199,46 @@ def main():
 
     # Feature extraction
     X = make_features(img_rgb)
+    corr = np.corrcoef(X, rowvar=False)
+    FEATURE_NAMES = ["R","G","B","H_sin","H_cos","S","V","r","g","b","x","y"]
+    plt.figure(figsize=(9, 7))
+    plt.imshow(corr,cmap="coolwarm",vmin=-1,vmax=1)
+    plt.colorbar(label="Correlation")
+    plt.title("Feature Correlation Matrix")
+    plt.xticks(
+        range(len(FEATURE_NAMES)),
+        FEATURE_NAMES,
+        rotation=45
+    )
 
-    # Normalize features (VERY IMPORTANT)
+    plt.yticks(
+        range(len(FEATURE_NAMES)),
+        FEATURE_NAMES
+    )
+    plt.tight_layout()
+    plt.show()
+    # Normalize features
+    X_color = X_scaled[:, :-2]
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
-    X_scaled[:, -2:] *= SPACIAL_WEIGHT
+    X_spacial = X_scaled[:, -2:] * SPACIAL_WEIGHT
+    pca = None 
+    if USE_PCA:
+        pca = PCA(n_components=PCA_VARIANCE, svd_solver="full")
+
+        X_color = pca.fit_transform(X_color)
+
+        print(f"PCA components: " f"{pca.n_components_}")
+
+    X_scaled = np.column_stack(X_color, X_spacial)
     start = time.perf_counter()
+    if AUTO_SELECT_K:
+        n_clusters = choose_best_k(X_scaled)
+    else:
+        n_clusters = N_CLUSTERS
 
     kmeans = MiniBatchKMeans(
-    n_clusters=N_CLUSTERS,
+    n_clusters=n_clusters,
     batch_size=4096,
     n_init=10,
     random_state=RANDOM_STATE

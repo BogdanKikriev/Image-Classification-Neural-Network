@@ -13,7 +13,7 @@ from sklearn.metrics import silhouette_score
 IMAGE_PATH = "Screenshot 2026-12-13 152248.jpg"
 N_CLUSTERS = 4 
 RANDOM_STATE = 0
-
+SPACIAL_WEIGHT = 0.25
 SMOOTH_KERNEL = 5           # odd number; 1 disables
 MIN_REGION_SIZE = 150       
 
@@ -195,7 +195,7 @@ def main():
     # Normalize features (VERY IMPORTANT)
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
-    
+    X_scaled[:, -2:] *= SPACIAL_WEIGHT
     start = time.perf_counter()
 
     kmeans = MiniBatchKMeans(

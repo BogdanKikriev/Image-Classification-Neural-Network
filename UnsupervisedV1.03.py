@@ -32,6 +32,13 @@ def make_features(img_rgb):
     # HSV
     hsv = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
     Hh, S, V = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
+    hue_angle = Hh * (2* np.pi / 180.0)
+    H_sin = np.sin(hue_angle)
+    H_cos = np.cos(hue_angle)
+    saturation = S / 255.0
+    H_sin = saturation*np.sin(hue_angle) # Accounts for low saturation of H_sin
+    H_cos = saturation*np.cos(hue_angle) # Accounts for low saturation of H_cos
+
 
     # Normalized RGB
     denom = R + G + B + 1e-6
@@ -45,7 +52,7 @@ def make_features(img_rgb):
     yy = yy / H
 
     features = np.stack(
-        [R, G, B, Hh, S, V, r, g, b, xx, yy],
+        [R, G, B,H_sin, H_cos, S, V, r, g, b, xx, yy],
         axis=-1
     )
 

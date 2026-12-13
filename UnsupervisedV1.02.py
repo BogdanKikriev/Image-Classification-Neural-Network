@@ -14,7 +14,7 @@ IMAGE_PATH = "Screenshot 2026-12-13 152248.jpg"
 N_CLUSTERS = 4 
 RANDOM_STATE = 0
 
-SMOOTH_KERNEL = 3            # odd number; 1 disables
+SMOOTH_KERNEL = 5           # odd number; 1 disables
 MIN_REGION_SIZE = 150       
 
 # FEATURE EXTRACTION
@@ -90,30 +90,67 @@ def majority_filter(label_img, kernel_size):
 
     return winner
 
-# SMALL REGION REMOVAL
+# Small regions remove
 def remove_small_regions(label_img, min_size):
-    """
-    Remove small connected components by replacing them
-    with the dominant neighboring label.
-    """
+
     cleaned = label_img.copy()
+
+    H, W = label_img.shape
+
     structure = np.ones((3, 3), dtype=int)
 
     for lbl in np.unique(label_img):
-        mask = label_img == lbl
-        labeled, ncomp = ndi.label(mask, structure)
 
-        for i in range(1, ncomp + 1):
-            region = labeled == i
-            if np.sum(region) < min_size:
-                # find neighboring labels
-                dilated = ndi.binary_dilation(region)
-                neighbors = label_img[dilated & ~region]
-                if len(neighbors) > 0:
-                    cleaned[region] = np.bincount(neighbors).argmax()
+        mask = label_img == lbl
+
+        labeled, ncomp = ndi.label(
+            mask,
+            structure=structure
+        )
+
+        sizes = np.bincount(labeled.ravel()) ##Calculate all connected-component sizes at once
+
+        objects = ndi.find_objects(labeled) #	Find bounding boxes of connected components
+
+        for i, obj in enumerate(objects, start=1):
+
+            if obj is None or sizes[i] >= min_size:
+                continue
+
+            ys, xs = obj
+
+            y0 = max(0, ys.start - 1)
+            y1 = min(H, ys.stop + 1)
+
+            x0 = max(0, xs.start - 1)
+            x1 = min(W, xs.stop + 1)
+
+            local_labels = labeled[y0:y1, x0:x1]
+
+            local_img = label_img[y0:y1, x0:x1] #extract only the loacla region
+
+            region = local_labels == i
+
+            dilated = ndi.binary_dilation(region, structure=structure) #Identify surrounding pixels locally
+
+            neighbors = local_img[dilated & ~region]
+
+            neighbors = neighbors[neighbors != lbl]
+
+            if neighbors.size > 0:
+
+                values, counts = np.unique(
+                    neighbors,
+                    return_counts=True
+                )
+
+                replacement = values[np.argmax(counts)]
+
+                local_cleaned = cleaned[y0:y1, x0:x1]
+
+                local_cleaned[region] = replacement
 
     return cleaned
-
 def choose_best_k(X_scaled, k_list=range(2, 9), sample_size=20000, random_state=0):
     rng = np.random.default_rng(random_state)
     n = X_scaled.shape[0]
@@ -151,8 +188,11 @@ def main():
     # Normalize features (VERY IMPORTANT)
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
-# Benchmark MiniBatchKMeans
+    
     start = time.perf_counter()
+    label_img = remove_small_regions(label_img, MIN_REGION_SIZE)
+
+    print (f"Region removal time " f"{time.pert_counter() - start:.4f}s")
 
     kmeans = MiniBatchKMeans(
     n_clusters=N_CLUSTERS,
@@ -163,8 +203,6 @@ def main():
 
     labels = kmeans.fit_predict(X_scaled)
 
-    print(f"MiniBatch time: {time.perf_counter() - start:.4f}s")
-    print(f"MiniBatch inertia: {kmeans.inertia_:.4f}")
     labels = kmeans.fit_predict(X_scaled)
 
     label_img = labels.reshape((H, W)).astype(np.uint8)
