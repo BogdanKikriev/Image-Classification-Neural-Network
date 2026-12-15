@@ -5,11 +5,11 @@ A ML model that was created in order to classify satellite images into predeterm
   The first generation i.e. any version 1.x.y is an Unsupervised image segmentation model using K-means and MiniBatchKmeans clustering to identify distinguishable regions within satellite imagery. 
   The model uses manually engineering feature vectors with RGB, normalized RGB, HSV, and circular hue representation and configurable spatial information 
   ### Main project investigation points 
-    - Computation efficiency of different clustering algorithms 
-    - Feature standardization and dimensionality reduction.
-    - Hyperparameter optimization and feature weighting.
-    - Categorical image post-processing.
-    - Quantitative clustering performance evaluation.
+  - Computation efficiency of different clustering algorithms 
+  - Feature standardization and dimensionality reduction.
+  - Hyperparameter optimization and feature weighting.
+  - Categorical image post-processing.
+  - Quantitative clustering performance evaluation.
 
 Model serialization and inference on previously unseen imagery.
 In the image below you can find the initial test of the network.
@@ -18,3 +18,9 @@ In the image below you can find the initial test of the network.
 
 ICNNv1.5 for comparison on the final iteration of the unsupervised portion of the neural network
 ![alt text](https://github.com/BogdanKikriev/Image-Classification-Neural-Network/blob/main/ICNNv1.5.1.png)
+
+### Current Failed Experiments
+- Automatic cluster selection: Forcing the model to prioratize the silhouette score reduces the cluser count from 4 to 2 thus compromising the intended segmentation detailing.
+- Majority filtering: Excessive smoothing kernel value yielded poor results due to it removing meaningful geographical structures within the image
+- Small-region removal: If you notice there is a small object in the dead center of the image. This object is present in ICNNv1.5 but is missing in the initial run of the model. Small-region removal and smoothing kernel erases meaningful objects due to it's smaller size
+- Feature correlation redundancies: Several colors representations in this model end up being judged under the same classification even though Grass =/= Water. 
