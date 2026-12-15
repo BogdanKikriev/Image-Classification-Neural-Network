@@ -24,3 +24,6 @@ ICNNv1.5 for comparison on the final iteration of the unsupervised portion of th
 - Majority filtering: Excessive smoothing kernel value yielded poor results due to it removing meaningful geographical structures within the image
 - Small-region removal: If you notice there is a small object in the dead center of the image. This object is present in ICNNv1.5 but is missing in the initial run of the model. Small-region removal and smoothing kernel erases meaningful objects due to it's smaller size
 - Feature correlation redundancies: Several colors representations in this model end up being judged under the same classification even though Grass =/= Water. 
+
+### Post processing experimentation produced continuously lower silhouette values compared to previous verions
+![alt text](https://github.com/BogdanKikriev/Image-Classification-Neural-Network/blob/main/Silhouette_graph.png)
