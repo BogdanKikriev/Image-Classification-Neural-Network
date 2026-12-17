@@ -27,3 +27,7 @@ ICNNv1.5 for comparison on the final iteration of the unsupervised portion of th
 
 ### Post processing experimentation produced continuously lower silhouette values compared to previous verions
 ![alt text](https://github.com/BogdanKikriev/Image-Classification-Neural-Network/blob/main/Silhouette_graph.png)
+
+| Experiment Number | Silhouette Value | Davies-Bouldin | Calinski-Harabasz | Visual Quality |
+|:----------------:||:----------------:||:-------------:||:----------------:||:-------------:|
+||
