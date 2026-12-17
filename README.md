@@ -13,11 +13,11 @@ A ML model that was created in order to classify satellite images into predeterm
 
 Model serialization and inference on previously unseen imagery.
 In the image below you can find the initial test of the network.
-![alt text](https://github.com/BogdanKikriev/Image-Classification-Neural-Network/blob/main/Initial_Run.png?raw=true)
+![alt text](https://github.com/BogdanKikriev/Image-Classification-Neural-Network/blob/main/images/Initial_Run.png?raw=true)
 
 
 ICNNv1.5 for comparison on the final iteration of the unsupervised portion of the neural network
-![alt text](https://github.com/BogdanKikriev/Image-Classification-Neural-Network/blob/main/ICNNv1.5.1.png)
+![alt text](https://github.com/BogdanKikriev/Image-Classification-Neural-Network/blob/main/images/ICNNv1.5.1.png)
 
 ### Current Failed Experiments
 - Automatic cluster selection: Forcing the model to prioratize the silhouette score reduces the cluser count from 4 to 2 thus compromising the intended segmentation detailing.
@@ -26,7 +26,7 @@ ICNNv1.5 for comparison on the final iteration of the unsupervised portion of th
 - Feature correlation redundancies: Several colors representations in this model end up being judged under the same classification even though Grass =/= Water. 
 
 ### Post processing experimentation produced continuously lower silhouette values compared to previous verions
-![alt text](https://github.com/BogdanKikriev/Image-Classification-Neural-Network/blob/main/Silhouette_graph.png)
+![alt text](https://github.com/BogdanKikriev/Image-Classification-Neural-Network/blob/main/images/Silhouette_graph.png)
 
 | Experiment Number | Silhouette Value | Davies-Bouldin | Calinski-Harabasz | Visual Quality | Settings |
 |:-----------------:|:----------------:|:--------------:|:-----------------:|:--------------:|:--------:|
