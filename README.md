@@ -27,3 +27,19 @@ ICNNv1.5 for comparison on the final iteration of the unsupervised portion of th
 
 ### Post processing experimentation produced continuously lower silhouette values compared to previous verions
 ![alt text](https://github.com/BogdanKikriev/Image-Classification-Neural-Network/blob/main/Silhouette_graph.png)
+
+| Experiment Number | Silhouette Value | Davies-Bouldin | Calinski-Harabasz | Visual Quality | Settings |
+|:-----------------:|:----------------:|:--------------:|:-----------------:|:--------------:|:--------:|
+| 0 | 0.2590 | 1.3140 | 1762.1144 | 3/10 | 5x5 Texture Weight = 0|
+| 1 | 0.2663 | 1.2931 | 1767.7130 | 3.5/10 | 5x5 Texture Weight = 0.25|
+| 2 | 0.2579 | 1.3293 | 1741.4333 | 3.5/10 | 5x5 Texture Weight = 0.5|
+| 3 | 0.2573 | 1.3594 | 1742.9619 | 4/10 | 5x5 Texture Weight = 1.0|
+| 4 | 0.2105 | 1.6463 | 1645.0337 | 2/10 | 5x5 Texture Weight = 2.0| 
+| 5 | 0.2660 | 1.2939 | 1765.5357 | 5/10 | 3x3 Texture Weight = 0.25|
+| 6 | 0.2491 | 1.3588 | 1719.6748 | 5/10 | 3x3 Texture Weight = 0.5| 
+| 7 | 0.2542 | 1.3622 | 1703.3510 | 5/10 | 3x3 Texture Weight = 1.0|
+| 8 | 0.1959 | 1.7707 | 1533.3109 | 8/10 | 3x3 Texture Weight = 2.0|
+| 9 | 0.2395 | 1.3605 | 1748.1321 | 6/10 | 7x7 Texture Weight = 0.25|
+| 10 | 0.2378 | 1.3694 | 1738.3414 | 6.5/10 | 7x7 Texture Weight = 0.5|
+| 11 | 0.2600 | 1.3540 | 1756.6852 | 7/10 | 7x7 Texture Weight = 1.0|
+| 12 | 0.2029 | 1.6565 | 1742.6731 | 8/10 | 7x7 Texture Weight = 2.0|
